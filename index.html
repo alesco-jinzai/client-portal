@@ -378,13 +378,26 @@
     </div>
   </div>
 
-  <!-- THANH NỔI DƯỚI ĐÁY BẢN MOBILE -->
-  <div id="floatingApproveBar" style="position:fixed; bottom:-100px; left:50%; transform:translateX(-50%); width:90%; max-width:400px; background:var(--surface); border-radius:12px; box-shadow:0 5px 25px rgba(0,0,0,0.2); display:flex; justify-content:space-between; align-items:center; padding:15px 20px; transition:bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index:9990;">
-    <div style="font-size:14px; font-weight:bold; color:var(--primary);">
-      <span id="floatCount" style="color:var(--accent); font-size:18px;">0</span> 件選択中
+  <!-- 👇 THANH NỔI DƯỚI ĐÁY (ĐÃ THÊM NÚT CHỌN TẤT CẢ) 👇 -->
+  <div id="floatingApproveBar" style="position:fixed; bottom:-100px; left:50%; transform:translateX(-50%); width:90%; max-width:400px; background:var(--surface); border-radius:12px; box-shadow:0 5px 25px rgba(0,0,0,0.2); display:flex; flex-direction:column; padding:15px; transition:bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index:9990;">
+    
+    <!-- Dòng trên: Checkbox Chọn tất cả -->
+    <div style="display:flex; justify-content:flex-start; align-items:center; border-bottom:1px dashed var(--border); padding-bottom:10px; margin-bottom:10px; width:100%;">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:bold; color:var(--primary-light);">
+        <input type="checkbox" id="chkSelectAllMobile" style="width:16px; height:16px; accent-color:var(--primary-light);" onchange="toggleSelectAllMobile()">
+        すべて選択
+      </label>
     </div>
-    <button class="btn btn-accent" style="width:auto; padding:0 25px; height:40px; margin:0;" onclick="openQuickApproveModal()">承認する</button>
+
+    <!-- Dòng dưới: Báo số lượng & Nút Duyệt -->
+    <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+      <div style="font-size:14px; font-weight:bold; color:var(--primary);">
+        <span id="floatCount" style="color:var(--accent); font-size:18px;">0</span> 件選択中
+      </div>
+      <button class="btn btn-accent" style="width:auto; padding:0 25px; height:40px; margin:0;" onclick="openQuickApproveModal()">承認する</button>
+    </div>
   </div>
+  <!-- 👆 KẾT THÚC THANH NỔI 👆 -->
 
   <!-- POPUP NHẬP TÊN GỌN NHẸ (DÙNG CHO MOBILE) -->
   <div id="modalQuickApprove" class="overlay" onclick="closeModalOutside(event, 'modalQuickApprove')">
@@ -672,13 +685,33 @@
       document.querySelectorAll('.chk-row').forEach(cb => cb.checked = isChecked); checkApproveReady();
     }
 
+    // 👇 HÀM MỚI (DÀNH CHO MOBILE) 👇
+    function toggleSelectAllMobile() {
+      const isChecked = document.getElementById('chkSelectAllMobile').checked;
+      document.querySelectorAll('.chk-row').forEach(cb => cb.checked = isChecked); 
+      
+      // Đồng bộ lại 2 nút check (Mobile vs PC) cho chắc cú
+      const pcCheckbox = document.getElementById('chkSelectAll');
+      if(pcCheckbox) pcCheckbox.checked = isChecked;
+      
+      checkApproveReady();
+    }    
+
     function checkApproveReady() {
+      const allCount = document.querySelectorAll('.chk-row').length;
       const checkedCount = document.querySelectorAll('.chk-row:checked').length;
       const approverName = document.getElementById('inpApprover').value.trim();
       const btn = document.getElementById('btnApprove');
       
       document.getElementById('lblApproveCount').innerText = checkedCount;
       btn.disabled = !(checkedCount > 0 && approverName !== "");
+
+      // Đồng bộ checkbox "Chọn tất cả" ở cả PC và Mobile
+      const isAllChecked = (checkedCount > 0 && checkedCount === allCount);
+      const pcChk = document.getElementById('chkSelectAll');
+      const mobChk = document.getElementById('chkSelectAllMobile');
+      if (pcChk) pcChk.checked = isAllChecked;
+      if (mobChk) mobChk.checked = isAllChecked;
 
       // Đẩy số đếm vào thanh nổi Mobile
       const floatBar = document.getElementById('floatingApproveBar');
@@ -687,7 +720,7 @@
           if (checkedCount > 0) {
             floatBar.style.bottom = "20px"; // Trượt lên
           } else {
-            floatBar.style.bottom = "-100px"; // Tụt xuống
+            floatBar.style.bottom = "-150px"; // Tụt sâu hẳn xuống để giấu hết 2 dòng mới
           }
       }
     }
