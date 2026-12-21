@@ -249,14 +249,11 @@
           <!-- Dropdown chọn nhanh -->
           <select id="quickDateSel" class="filter-sel" style="margin-bottom: 10px; height: 40px; font-size: 13px;" onchange="applyQuickDate()">
             <option value="THIS_MONTH">今月 (1日〜末日)</option>
-            <option value="LAST_MONTH">先月 (1日〜末日)</option>
             <option value="THIS_15">15日締め (当月分)</option>
-            <option value="LAST_15">15日締め (前月分)</option>
             <option value="THIS_20">20日締め (当月分)</option>
-            <option value="LAST_20">20日締め (前月分)</option>
             <option value="CUSTOM">カスタム指定...</option>
           </select>
-
+          
           <!-- Ô chọn từ ngày - đến ngày -->
           <div style="display:flex; gap:5px; align-items:center;">
             <input type="date" id="inpStartDate" style="flex:1; height:36px; font-size:12px; padding:0 5px;" onchange="markCustomDate()">
@@ -265,7 +262,7 @@
           </div>
           
           <!-- Nút áp dụng -->
-          <button class="btn btn-outline" style="width:100%; height:36px; margin-top:10px; font-size:13px;" onclick="fetchData()">データ取得</button>
+          <button id="btnCustomFetch" class="btn btn-outline" style="display:none; width:100%; height:36px; margin-top:10px; font-size:13px;" onclick="fetchData()">データ取得</button>
         </div>
         <!-- 👆 KẾT THÚC CỤC LỌC NGÀY 👆 -->
         <div class="filter-drawer-btn" id="btnToggleSidebar" onclick="toggleSidebar()">
@@ -510,17 +507,20 @@
       const mode = document.getElementById('quickDateSel').value;
       const inpStart = document.getElementById('inpStartDate');
       const inpEnd = document.getElementById('inpEndDate');
+      const btnCustomFetch = document.getElementById('btnCustomFetch');
       
-      // Nếu khách chọn Custom -> Mở khóa 2 ô Date cho khách tự gõ, đéo tính toán gì thêm
+      // Khách chọn Custom -> Mở khóa ô Date, HIỆN nút bấm
       if (mode === "CUSTOM") {
         inpStart.disabled = false;
         inpEnd.disabled = false;
+        btnCustomFetch.style.display = 'block'; 
         return; 
       }
       
-      // Nếu chọn các mốc có sẵn -> Khóa 2 ô Date lại (chỉ cho xem)
+      // Chọn mốc có sẵn -> Khóa ô Date, ẨN nút bấm
       inpStart.disabled = true;
       inpEnd.disabled = true;
+      btnCustomFetch.style.display = 'none'; 
       
       const now = new Date();
       const y = now.getFullYear();
@@ -531,27 +531,17 @@
       switch(mode) {
         case "THIS_MONTH":
           start = new Date(y, m, 1);
-          end = new Date(y, m + 1, 0);
-          break;
-        case "LAST_MONTH":
-          start = new Date(y, m - 1, 1);
-          end = new Date(y, m, 0);
+          end = new Date(y, m + 1, 0); // Ngày 0 của tháng sau = ngày cuối tháng này
           break;
         case "THIS_15": 
+          // Tháng 12 (m=11): Từ 11/16 đến 12/15
           start = new Date(y, m - 1, 16);
           end = new Date(y, m, 15);
           break;
-        case "LAST_15": 
-          start = new Date(y, m - 2, 16);
-          end = new Date(y, m - 1, 15);
-          break;
         case "THIS_20": 
+          // Tháng 12 (m=11): Từ 11/21 đến 12/20
           start = new Date(y, m - 1, 21);
           end = new Date(y, m, 20);
-          break;
-        case "LAST_20":
-          start = new Date(y, m - 2, 21);
-          end = new Date(y, m - 1, 20);
           break;
       }
       
