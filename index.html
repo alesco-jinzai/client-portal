@@ -192,6 +192,17 @@
     #loading { flex-direction: column; color: white; font-weight: bold; z-index: 10000; }
     .spinner { border: 4px solid rgba(255,255,255,0.3); border-top: 4px solid white; border-radius: 50%; width: 48px; height: 48px; animation: spin 1s linear infinite; margin-bottom: 15px; }
     @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    /* 👉 ĐỒNG BỘ CSS CHO Ô DATE, ĐẶC BIỆT KHI BỊ KHÓA */
+    input[type="date"] { 
+      padding: 0 5px; border: 1px solid var(--border); border-radius: 6px; 
+      font-size: 12px; font-weight: bold; outline: none; color: #333; 
+      height: 36px; box-sizing: border-box; background: #fff; text-align: center;
+    }
+    input[type="date"]:disabled { 
+      background: #F1F5F9; color: #94A3B8; border-color: #E2E8F0; cursor: not-allowed; opacity: 0.8;
+    }
+    
   </style>
 </head>
 <body>
@@ -406,8 +417,7 @@
       if (clientToken) {
         showView('viewDashboard');
         document.getElementById('txtClientName').innerText = clientName;
-        updateMonthLabel();
-        fetchData();
+        applyQuickDate();
       } else {
         showView('viewLogin');
       }
@@ -480,7 +490,7 @@
         clientToken = res.result.token; clientName = res.result.clientData.name;
         sessionStorage.setItem('alescoClientToken', clientToken); sessionStorage.setItem('alescoClientName', clientName);
         document.getElementById('txtClientName').innerText = clientName;
-        showView('viewDashboard'); updateMonthLabel(); fetchData();
+        showView('viewDashboard'); applyQuickDate();
       } else {
         err.innerText = res.result ? res.result.message : res.error; err.style.display = "block";
       }
@@ -494,15 +504,27 @@
     }
 
     // ==========================================
-    // LOGIC TÍNH NGÀY CHỐT CÔNG (SHIMEBI)
+    // LOGIC TÍNH NGÀY CHỐT CÔNG (SHIMEBI) ĐÃ FIX UX
     // ==========================================
     function applyQuickDate() {
       const mode = document.getElementById('quickDateSel').value;
-      if (mode === "CUSTOM") return; // Tự gõ thì không can thiệp
+      const inpStart = document.getElementById('inpStartDate');
+      const inpEnd = document.getElementById('inpEndDate');
+      
+      // Nếu khách chọn Custom -> Mở khóa 2 ô Date cho khách tự gõ, đéo tính toán gì thêm
+      if (mode === "CUSTOM") {
+        inpStart.disabled = false;
+        inpEnd.disabled = false;
+        return; 
+      }
+      
+      // Nếu chọn các mốc có sẵn -> Khóa 2 ô Date lại (chỉ cho xem)
+      inpStart.disabled = true;
+      inpEnd.disabled = true;
       
       const now = new Date();
       const y = now.getFullYear();
-      const m = now.getMonth(); // 0-11
+      const m = now.getMonth(); 
       
       let start, end;
       
@@ -515,15 +537,15 @@
           start = new Date(y, m - 1, 1);
           end = new Date(y, m, 0);
           break;
-        case "THIS_15": // 16 tháng trước -> 15 tháng này
+        case "THIS_15": 
           start = new Date(y, m - 1, 16);
           end = new Date(y, m, 15);
           break;
-        case "LAST_15": // 16 của 2 tháng trước -> 15 tháng trước
+        case "LAST_15": 
           start = new Date(y, m - 2, 16);
           end = new Date(y, m - 1, 15);
           break;
-        case "THIS_20": // 21 tháng trước -> 20 tháng này
+        case "THIS_20": 
           start = new Date(y, m - 1, 21);
           end = new Date(y, m, 20);
           break;
@@ -533,23 +555,16 @@
           break;
       }
       
-      // Format thành YYYY-MM-DD điền vào ô Input
       const fmt = (d) => {
         let mm = String(d.getMonth() + 1).padStart(2, '0');
         let dd = String(d.getDate()).padStart(2, '0');
         return `${d.getFullYear()}-${mm}-${dd}`;
       };
       
-      document.getElementById('inpStartDate').value = fmt(start);
-      document.getElementById('inpEndDate').value = fmt(end);
+      inpStart.value = fmt(start);
+      inpEnd.value = fmt(end);
       
-      // Auto tải data luôn cho mượt
       fetchData();
-    }
-
-    function markCustomDate() {
-      // Nếu user tự lấy tay chọn ngày -> Đổi Dropdown sang chế độ Custom
-      document.getElementById('quickDateSel').value = "CUSTOM";
     }
     
     async function fetchData() {
